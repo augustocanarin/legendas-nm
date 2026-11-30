@@ -171,7 +171,11 @@ Se o usuário mandar uma nova versão do vídeo (mudou a imagem) e disser que os
 bons, não refaça nada: só confira que o áudio não mudou — compare as amostras dos dois
 áudios diretamente, em janelas de 5 s sem deslocamento (diferença zero = idêntico). Evite
 procurar o "melhor deslocamento" por correlação: em músicas com refrão repetido ela acha
-falsos encaixes em outro ponto da música e rode o `legendar.py` com o `frases_sinc.json` aprovado. Se o áudio
+falsos encaixes em outro ponto da música. Se as amostras forem diferentes mas a duração for a mesma, pode
+ser só uma mixagem nova: separe a voz do vídeo novo e compare com o `voz.wav` antigo (curva
+de volume por janela sem deslocamento, e os momentos em que a voz volta após cada
+respiração). Diferenças de até ~0,1 s nesses momentos não se percebem (a legenda já entra
+0,2 s antes); acima disso, ou com trechos que não batem, refaça a sincronização e rode o `legendar.py` com o `frases_sinc.json` aprovado. Se o áudio
 mudou (corte, trecho a mais), aí sim os tempos precisam ser refeitos.
 
 ## Fonte
