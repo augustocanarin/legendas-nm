@@ -141,6 +141,10 @@ aparece bem depois, a frase está adiantada — corrija `inicio` para o tempo ou
 `fim` da anterior. Pule isto e erros de vários segundos passam: numa ponte com notas longas
 ("E eeeu…" segurado 5 s), o alinhador pôs "todo o meu ser" 5,6 s antes de ser cantado e o
 usuário ficou com razão bem irritado. Ele não deveria ser o seu verificador de tempo.
+A leitura livre é ótima para **tempo**, mas fraca para decidir **palavras curtas** no começo
+de frase ("E" × "Sim", "E" × "É"): ela leu "sim" onde a cantora canta "E" e o usuário teve
+que corrigir. Quando a letra escrita e o Whisper discordarem numa palavra curta assim, não
+decida sozinho pela leitura livre — siga o Whisper ou pergunte ao usuário, citando o minuto.
 
 ### 4. Conferir o visual antes de renderizar
 ```bash
