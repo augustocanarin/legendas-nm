@@ -166,6 +166,20 @@ preservado), o `.srt` (para CapCut/Premiere ou para subir no Instagram) e o `.as
 (legenda estilizada, editável no Aegisub). Se algum aviso disser que uma frase foi reduzida
 para caber, considere dividi-la e renderizar de novo. Entregue o vídeo e o `.srt` ao usuário.
 
+## Cortar o vídeo e fade no fim
+Pedidos como "comece no segundo 17, um frame antes da legenda entrar, e termine em 1:32 com
+um fade rápido pro preto" saem direto do `legendar.py`:
+```bash
+python scripts/legendar.py VIDEO.mp4 trabalho/frases_sinc.json -o saida/VIDEO_corte.mp4 --largura 1080 \
+    --cortar-inicio legenda:17 --cortar-fim 92 --fade-final 0.5
+```
+`--cortar-inicio legenda:17` começa exatamente um quadro antes da 1ª legenda que entra perto de
+17 s (o vídeo abre limpo e a legenda surge no 2º quadro); um número puro (`--cortar-inicio 17`)
+corta no segundo exato. `--fade-final` escurece a imagem e abaixa o som juntos no fim — 0,5 s
+foi o "rapidinho" que o usuário pediu. Os tempos da legenda não mudam (o corte é feito depois de
+gravá-la) e o `.srt` sai recalculado para o vídeo cortado. Confira o 1º e o 2º quadro (sem e com
+legenda) e o fim (brilho e volume indo a zero) antes de entregar.
+
 ## Vídeo reeditado com legenda já aprovada
 Se o usuário mandar uma nova versão do vídeo (mudou a imagem) e disser que os tempos já estão
 bons, não refaça nada: só confira que o áudio não mudou — compare as amostras dos dois

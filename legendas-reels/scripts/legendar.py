@@ -38,6 +38,27 @@ def dimensoes(video):
     return w, h
 
 
+def quadros_por_segundo(video):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=r_frame_rate", "-of", "csv=p=0", video], capture_output=True, text=True, check=True)
+    num, den = r.stdout.strip().split("/")
+    return int(num) / int(den)
+
+
+def quadro_antes_da_legenda(frases, t, fps):
+    """Quadro (índice) logo antes da 1ª legenda que entra a partir de ~t segundos.
+
+    Para "comece o vídeo um quadro antes da legenda aparecer": o vídeo abre limpo e a
+    legenda surge no 2º quadro. Considera legendas que entram até 1 s antes de t.
+    """
+    import math
+    candidatas = [f for f in frases if f["inicio"] >= t - 1.0]
+    if not candidatas:
+        sys.exit(f"Nenhuma legenda entra perto de {t}s.")
+    alvo = candidatas[0]["inicio"]
+    return max(0, math.ceil(alvo * fps - 1e-6) - 1)
+
+
 def tem_audio(video):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
                         "stream=codec_name", "-of", "csv=p=0", video], capture_output=True, text=True)
@@ -154,6 +175,11 @@ def main():
     p.add_argument("--previa", action="store_true", help="gera PNGs de algumas frases em vez do vídeo")
     p.add_argument("--largura", type=int, default=None,
                    help="redimensiona o vídeo final (ex.: 1080 = padrão do Instagram, arquivo bem menor)")
+    p.add_argument("--cortar-inicio", default=None,
+                   help="segundo em que o vídeo final começa; 'legenda:17' = um quadro antes da 1ª legenda perto de 17 s")
+    p.add_argument("--cortar-fim", type=float, default=None, help="segundo (do vídeo original) em que o vídeo final termina")
+    p.add_argument("--fade-final", type=float, default=0.0,
+                   help="duração (s) do fade para o preto e do som abaixando no fim (ex.: 0.5)")
     p.add_argument("--crf", type=int, default=18, help="qualidade do vídeo (menor = melhor; 18 é quase sem perda)")
     a = p.parse_args()
 
@@ -184,6 +210,35 @@ def main():
         print(f"Aviso: frase {i} ('{texto}') não cabia numa linha; foi reduzida para {pct}% do tamanho.{dica}",
               file=sys.stderr)
 
+    # corte de início/fim: feito em quadros exatos, depois de gravar a legenda (os tempos não mudam)
+    fps = quadros_por_segundo(video)
+    q0 = None
+    if a.cortar_inicio:
+        if str(a.cortar_inicio).startswith("legenda:"):
+            q0 = quadro_antes_da_legenda(frases, float(str(a.cortar_inicio).split(":", 1)[1]), fps)
+        else:
+            q0 = round(float(a.cortar_inicio) * fps)
+    q1 = round(a.cortar_fim * fps) if a.cortar_fim else None
+    corte_v, corte_a = "", ""
+    if q0 is not None or q1 is not None:
+        t0 = (q0 or 0) / fps
+        corte_v = f",trim=start_frame={q0 or 0}" + (f":end_frame={q1}" if q1 else "") + ",setpts=PTS-STARTPTS"
+        corte_a = f"atrim=start={t0:.6f}" + (f":end={q1 / fps:.6f}" if q1 else "") + ",asetpts=PTS-STARTPTS"
+        print(f"Corte: do quadro {q0 or 0} ({t0:.3f}s)" + (f" ao quadro {q1} ({q1 / fps:.3f}s)" if q1 else ""),
+              file=sys.stderr)
+        # .srt do vídeo cortado, com os tempos deslocados
+        fim_corte = q1 / fps if q1 else float("inf")
+        cortadas = [dict(f, inicio=max(0.0, f["inicio"] - t0), fim=min(f["fim"], fim_corte) - t0)
+                    for f in frases if f["fim"] > t0 and f["inicio"] < fim_corte]
+        saida.with_suffix(".srt").write_text(montar_srt(cortadas), encoding="utf-8")
+    if a.fade_final:
+        if not q1:
+            sys.exit("--fade-final precisa de --cortar-fim (o fade acontece no fim do corte).")
+        dur = (q1 - (q0 or 0)) / fps
+        st = max(0.0, dur - a.fade_final)
+        corte_v += f",fade=t=out:st={st:.3f}:d={a.fade_final:.3f}"
+        corte_a = (corte_a + "," if corte_a else "") + f"afade=t=out:st={st:.3f}:d={a.fade_final:.3f}"
+
     with tempfile.TemporaryDirectory() as tmp:
         # trabalhar numa pasta temporária evita problemas de caminho com espaço/acento no filtro do ffmpeg
         shutil.copy(estilo["fonte_arquivo"], Path(tmp) / Path(estilo["fonte_arquivo"]).name)
@@ -205,9 +260,11 @@ def main():
             return
 
         audio = tem_audio(video)
-        args = ["-i", video, "-vf", filtro, "-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf),
+        args = ["-i", video, "-vf", filtro + corte_v, "-c:v", "libx264", "-preset", "medium", "-crf", str(a.crf),
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
-        if audio in ("aac", "mp3"):
+        if corte_a and audio:
+            args += ["-af", corte_a, "-c:a", "aac", "-b:a", "256k"]
+        elif audio in ("aac", "mp3"):
             args += ["-c:a", "copy"]
         elif audio:
             args += ["-c:a", "aac", "-b:a", "192k"]
