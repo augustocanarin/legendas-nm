@@ -175,12 +175,17 @@ Pedidos como "comece no segundo 17, um frame antes da legenda entrar, e termine 
 um fade rápido pro preto" saem direto do `legendar.py`:
 ```bash
 python scripts/legendar.py VIDEO.mp4 trabalho/frases_sinc.json -o saida/VIDEO_corte.mp4 --largura 1080 \
-    --cortar-inicio legenda:17 --cortar-fim 92 --fade-final 0.5
+    --cortar-inicio legenda:17 --cortar-fim 96.2 --fade-final 2.5
 ```
 `--cortar-inicio legenda:17` começa exatamente um quadro antes da 1ª legenda que entra perto de
 17 s (o vídeo abre limpo e a legenda surge no 2º quadro); um número puro (`--cortar-inicio 17`)
-corta no segundo exato. `--fade-final` escurece a imagem e abaixa o som juntos no fim — 0,5 s
-foi o "rapidinho" que o usuário pediu. Os tempos da legenda não mudam (o corte é feito depois de
+corta no segundo exato. `--fade-final` escurece a imagem e abaixa o som juntos no fim. **O fade começa só depois
+que a última palavra termina de ser cantada** — meça na voz isolada (o volume despenca quando
+a nota acaba) e ponha `--cortar-fim` = fim da voz + duração do fade. Cortar no minuto que o
+usuário falou "de cabeça" (ex.: 1:32) cortou o "pertencemos" no meio e ele achou brusco; com o
+fade de **2,5 s** começando quando a voz acaba (≈ 1:33,7) e aproveitando o final natural da
+música, ficou "leve e suave". Estique a última legenda até o fim (`fim` além do corte) para
+ela sumir junto com a imagem, sem desaparecer de repente no meio do fade. Os tempos da legenda não mudam (o corte é feito depois de
 gravá-la) e o `.srt` sai recalculado para o vídeo cortado. Confira o 1º e o 2º quadro (sem e com
 legenda) e o fim (brilho e volume indo a zero) antes de entregar.
 
