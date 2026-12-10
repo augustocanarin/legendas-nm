@@ -170,6 +170,18 @@ preservado), o `.srt` (para CapCut/Premiere ou para subir no Instagram) e o `.as
 (legenda estilizada, editável no Aegisub). Se algum aviso disser que uma frase foi reduzida
 para caber, considere dividi-la e renderizar de novo. Entregue o vídeo e o `.srt` ao usuário.
 
+## Padrão de entrega aprovado (série de louvor)
+Aprovado pelo usuário depois do "Voltemos ao início" — use em todo vídeo novo desta série, sem
+precisar que ele peça:
+- **Início:** um quadro antes da 1ª legenda (`--cortar-inicio legenda:T`). Se ele não disser
+  de onde começar, use a 1ª legenda do vídeo; se disser um segundo ("começa no 17"), use a
+  legenda que entra perto dele.
+- **Fim:** fade de **1,5 s** (imagem e som juntos) começando quando a última palavra termina de
+  ser cantada — meça na voz isolada; nunca corte no meio da palavra. A última legenda vai até o
+  fim e some junto com a imagem.
+- **Formato:** 1080×1920 (`--largura 1080`) + o `.srt` correspondente.
+Se o vídeo não tiver uma introdução a cortar, o início é simplesmente o começo do vídeo.
+
 ## Cortar o vídeo e fade no fim
 Pedidos como "comece no segundo 17, um frame antes da legenda entrar, e termine em 1:32 com
 um fade rápido pro preto" saem direto do `legendar.py`:
