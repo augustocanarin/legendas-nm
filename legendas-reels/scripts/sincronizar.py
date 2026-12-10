@@ -43,10 +43,15 @@ def carregar_modelo():
     except ImportError:
         sys.exit("Falta instalar: pip install onnxruntime")
     from huggingface_hub import hf_hub_download
-    vocab = json.load(open(hf_hub_download(MODELO, "vocab.json"), encoding="utf-8"))
+    def baixar(arq):   # cópia local primeiro: repositórios do Hugging Face às vezes somem
+        try:
+            return hf_hub_download(MODELO, arq, local_files_only=True)
+        except Exception:
+            return hf_hub_download(MODELO, arq)
+    vocab = json.load(open(baixar("vocab.json"), encoding="utf-8"))
     opcoes = ort.SessionOptions()
     opcoes.log_severity_level = 3
-    sessao = ort.InferenceSession(hf_hub_download(MODELO, "onnx/model.onnx"), opcoes,
+    sessao = ort.InferenceSession(baixar("onnx/model.onnx"), opcoes,
                                   providers=["CPUExecutionProvider"])
     return sessao, vocab
 

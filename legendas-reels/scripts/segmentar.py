@@ -74,8 +74,9 @@ def custo_linha(linha, ultima, sozinha, medidor):
             custo += 4
     # vírgula no meio da frase = um corte natural foi desperdiçado
     custo += 9 * sum(1 for w in linha[:-1] if PAUSA_TEXTO.search(w["palavra"]))
-    if len(linha) == 1 and not sozinha:
-        custo += 7                                 # palavra sozinha na tela só quando faz sentido
+    if len(linha) == 1 and not sozinha and len(limpa(linha[0]["palavra"])) < 6:
+        custo += 7                                 # palavra curta sozinha na tela pisca sem sentido;
+                                                   # palavras longas ("Voltemos", "Retornaremos") leem bem sozinhas
     return custo
 
 

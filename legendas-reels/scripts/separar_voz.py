@@ -19,7 +19,9 @@ import wave
 
 import numpy as np
 
-MODELO = ("diarizeapp/uvr-kim-vocal-2", "Kim_Vocal_2.onnx")
+# O mesmo arquivo (66,7 MB) em mais de um lugar: repositórios somem do Hugging Face sem aviso
+# (o diarizeapp/uvr-kim-vocal-2 passou a dar 404 em dez/2026).
+MODELOS = [("diarizeapp/uvr-kim-vocal-2", "Kim_Vocal_2.onnx"), ("Acapellas/Kim_Vocal_2.onnx", "Kim_Vocal_2.onnx")]
 TAXA = 44100
 N_FFT, HOP, DIM_F, DIM_T = 7680, 1024, 3072, 256
 COMPENSA = 1.009
@@ -80,6 +82,23 @@ def separar(mix, sessao):
     return np.concatenate(partes, axis=1)[:, :n] * COMPENSA
 
 
+def baixar_modelo(hf_hub_download):
+    """Usa a cópia já baixada, se houver; senão tenta cada endereço conhecido."""
+    for repo, arq in MODELOS:
+        try:
+            return hf_hub_download(repo, arq, local_files_only=True)
+        except Exception:
+            pass
+    erros = []
+    for repo, arq in MODELOS:
+        try:
+            return hf_hub_download(repo, arq)
+        except Exception as e:
+            erros.append(f"{repo}: {type(e).__name__}")
+    sys.exit("Não consegui baixar o modelo de separação de voz (Kim Vocal 2). Tentativas: "
+             + "; ".join(erros) + ". Procure outro repositório com Kim_Vocal_2.onnx e adicione em MODELOS.")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("video")
@@ -91,7 +110,7 @@ def main():
         sys.exit("Falta instalar: pip install onnxruntime")
     from huggingface_hub import hf_hub_download
 
-    sessao = ort.InferenceSession(hf_hub_download(*MODELO), providers=["CPUExecutionProvider"])
+    sessao = ort.InferenceSession(baixar_modelo(hf_hub_download), providers=["CPUExecutionProvider"])
     voz = separar(ler_estereo(a.video), sessao)
     pcm = (np.clip(voz.T, -1, 1) * 32767).astype("<i2")
     with wave.open(a.saida, "wb") as w:
